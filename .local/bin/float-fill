@@ -1,0 +1,6 @@
+#!/bin/sh
+floating=$(hyprctl activewindow -j | jq -r .floating)
+hyprctl dispatch 'hl.dsp.window.float({ action = "toggle" })'
+[ "$floating" = "false" ] || exit 0
+set -- $(hyprctl monitors -j | jq -r '.[] | select(.focused) | "\(.x) \(.y) \(.width) \(.height)"')
+hyprctl --batch "dispatch hl.dsp.window.resize({ x = $3, y = $4 }); dispatch hl.dsp.window.move({ x = $1, y = $2 })"

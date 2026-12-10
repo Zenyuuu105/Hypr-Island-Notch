@@ -1,31 +1,33 @@
 
 -- PROGRAMS
-local terminal = "kitty"
+local terminal = "kitty --single-instance"
 local fileManager = "nautilus"
 
 -- PATHS
-local dotarchPath = "/home/entity303069/.config/quickshell/dotarch"
+local dotarchPath = "$HOME/.config/quickshell/dotarch"
 
 -- KEYBINDINGS
 local mainMod = "SUPER"
 
 -- Super key: toggle Dotarch app launcher
 hl.bind(
-    "SUPER_L",
-    hl.dsp.exec_cmd("qs --path " .. dotarchPath .. " ipc call notch toggle launcher"),
+    "SUPER + SUPER_L",
+    hl.dsp.exec_cmd("$HOME/.local/bin/launcher-toggle"),
     { release = true }
 )
+hl.bind("SUPER + D",
+ hl.dsp.exec_cmd("$HOME/.local/bin/launcher-toggle"))
 
 -- Lock screen
 hl.bind(
     mainMod .. " + L",
-    hl.dsp.exec_cmd("/home/entity303069/.local/bin/lock")
+    hl.dsp.exec_cmd("$HOME/.local/bin/lock")
 )
 
 -- Wallpaper picker
 hl.bind(
     mainMod .. " + W",
-    hl.dsp.exec_cmd("qs -n -p /home/entity303069/.config/quickshell/hyprquickpaper")
+    hl.dsp.exec_cmd("qs -n -p $HOME/.config/quickshell/hyprquickpaper")
 )
 
 -- DOTARCH KEYBINDINGS
@@ -121,10 +123,7 @@ hl.bind(
 )
 
 -- Toggle floating
-hl.bind(
-    mainMod .. " + F",
-    hl.dsp.window.float({ action = "toggle" })
-)
+hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("$HOME/.local/bin/float-fill"))
 
 -- MAXIMIZE / RESTORE (NOT NORMAL FULLSCREEN)
 hl.bind(
@@ -294,3 +293,6 @@ hl.bind(
     "SHIFT + PRINT",
     hl.dsp.exec_cmd("qs --path " .. dotarchPath .. " ipc call capture screenshot region")
 )
+
+
+

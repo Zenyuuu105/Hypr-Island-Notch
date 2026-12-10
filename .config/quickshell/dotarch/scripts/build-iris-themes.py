@@ -8,25 +8,10 @@ import sys
 from pathlib import Path
 
 HOME = Path.home()
-
-# All paths can be overridden through environment variables.
-PALETTES = Path(os.environ.get(
-    "IRIS_PALETTES_DIR",
-    str(HOME / ".cache/iris/wallpaper-palettes")
-)).expanduser()
-
-THEMES = Path(os.environ.get(
-    "IRIS_THEMES_DIR",
-    str(HOME / ".config/vyeos/themes")
-)).expanduser()
-
-WALLPAPERS = Path(os.environ.get(
-    "IRIS_WALLPAPERS_DIR",
-    str(HOME / "Pictures/Wallpapers")
-)).expanduser()
-
-# Wallpaper source and generated wallpaper folders share this library.
-SOURCE = WALLPAPERS
+PALETTES = HOME / ".cache/iris/wallpaper-palettes"
+SOURCE = HOME / "Downloads/Wallpapers V2"
+THEMES = HOME / ".config/vyeos/themes"
+WALLPAPERS = HOME / "Pictures/Wallpapers"
 
 EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
@@ -35,39 +20,21 @@ NAMES = {
     "cute-anime-background-Anime-Wallpapers-evergarden-ghibli-field": "Evergarden Field",
     "cute-anime-background-Anime-Wallpapers-evergarden-konosuba-kamisama-ghibli": "Forest Aurora",
     "cute-anime-background-Anime-Wallpapers-ghibli-ponyo-scenery": "Ponyo Seascape",
-    "Gemini_Generated_Image_9szn899szn899szn": "Earthlight",
-    "Gemini_Generated_Image_kovs73kovs73kovs": "Blue Hour",
-    "wallhaven-7jm33o_1920x1080": "Blush",
-    "wallhaven-85mk1k_1920x1080": "Verdant",
-    "wallhaven-d825k3_1920x1080": "Meadow",
-    "wallhaven-n6w396_1920x1080": "Citrine",
-    "wallhaven-pomr6m_1920x1080": "Lime",
-    "wallhaven-qr5mdl_1920x1080": "Terracotta",
-    "wallhaven-qrgdzq_1920x1080": "Lagoon",
-    "wallhaven-v9gkgm_1920x1080": "Azure",
-    "wallhaven-w5w866_1920x1080": "Forest",
-    "wallhaven-xe85j3_1920x1080": "Ember",
-    "wallhaven-yqkl97_1920x1080": "Orchid",
+    "Gemini_Generated_Image_9szn899szn899szn": "Gemini Earthlight",
+    "Gemini_Generated_Image_kovs73kovs73kovs": "Gemini Blue Hour",
+    "wallhaven-7jm33o_1920x1080": "Wallhaven Blush",
+    "wallhaven-85mk1k_1920x1080": "Wallhaven Verdant",
+    "wallhaven-d825k3_1920x1080": "Wallhaven Meadow",
+    "wallhaven-n6w396_1920x1080": "Wallhaven Citrine",
+    "wallhaven-pomr6m_1920x1080": "Wallhaven Lime",
+    "wallhaven-qr5mdl_1920x1080": "Wallhaven Terracotta",
+    "wallhaven-qrgdzq_1920x1080": "Wallhaven Lagoon",
+    "wallhaven-v9gkgm_1920x1080": "Wallhaven Azure",
+    "wallhaven-w5w866_1920x1080": "Wallhaven Forest",
+    "wallhaven-xe85j3_1920x1080": "Wallhaven Ember",
+    "wallhaven-yqkl97_1920x1080": "Wallhaven Orchid",
     "wallpaper-cat-cute-Anime-Wallpapers-flcl-tokyo-hyouka-scenery": "Tokyo Hyouka",
     "wp16237692-pastel-sky-desktop-wallpapers": "Pastel Horizon",
-}
-
-SLUGS = {
-    "1378545": "indigo-reverie",
-    "Gemini_Generated_Image_9szn899szn899szn": "earthlight",
-    "Gemini_Generated_Image_kovs73kovs73kovs": "blue-hour-iris",
-    "wallhaven-7jm33o_1920x1080": "blush",
-    "wallhaven-85mk1k_1920x1080": "verdant",
-    "wallhaven-d825k3_1920x1080": "meadow",
-    "wallhaven-n6w396_1920x1080": "citrine",
-    "wallhaven-pomr6m_1920x1080": "lime",
-    "wallhaven-qr5mdl_1920x1080": "terracotta",
-    "wallhaven-qrgdzq_1920x1080": "lagoon-iris",
-    "wallhaven-v9gkgm_1920x1080": "azure",
-    "wallhaven-w5w866_1920x1080": "forest",
-    "wallhaven-xe85j3_1920x1080": "ember",
-    "wallhaven-yqkl97_1920x1080": "orchid",
-    "wp16237692-pastel-sky-desktop-wallpapers": "pastel-horizon",
 }
 
 FALLBACKS = {
@@ -174,10 +141,7 @@ def convert(data, stem):
         "primary": accent,
     }
 
-    slug = SLUGS.get(
-        stem,
-        "iris-" + re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
-    )
+    slug = "iris-" + re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
 
     return {
         "name": NAMES.get(stem, stem.replace("-", " ").title()),
@@ -200,7 +164,6 @@ def main():
         sys.exit("ERROR: A required source or existing theme directory is missing.")
 
     jobs = []
-    skipped = []
     errors = []
 
     for directory in sorted(p for p in PALETTES.iterdir() if p.is_dir()):
@@ -211,67 +174,20 @@ def main():
             errors.append(f"{stem}: missing colors.json")
             continue
 
+        wallpaper = next(
+            (SOURCE / (stem + ext) for ext in EXTENSIONS
+             if (SOURCE / (stem + ext)).is_file()),
+            None
+        )
+        if wallpaper is None:
+            errors.append(f"{stem}: matching wallpaper missing")
+            continue
+
         try:
             data = json.loads(palette_file.read_text())
             for key in ("bg", "surface", "fg", "dim", "accent"):
                 rgb(data[key])
-
-            theme = convert(data, stem)
-            slug = theme["slug"]
-            theme_file = THEMES / f"{slug}.json"
-            folder = WALLPAPERS / slug
-
-            # Prefer an image already inside its theme wallpaper folder.
-            wallpaper = None
-            if folder.is_dir():
-                wallpaper = next(
-                    (p for p in sorted(folder.iterdir())
-                     if p.is_file() and p.suffix.lower() in EXTENSIONS),
-                    None
-                )
-            else:
-                # Retain support for the older flat wallpaper layout.
-                wallpaper = next(
-                    (SOURCE / (stem + ext) for ext in EXTENSIONS
-                     if (SOURCE / (stem + ext)).is_file()),
-                    None
-                )
-
-            if theme_file.exists() and folder.is_dir():
-                if wallpaper is None:
-                    errors.append(
-                        f"{stem}: theme and folder exist, but the folder has no wallpaper"
-                    )
-                    continue
-
-                try:
-                    existing = json.loads(theme_file.read_text())
-                    if existing.get("slug") != slug:
-                        errors.append(f"{stem}: existing theme JSON has an unexpected slug")
-                        continue
-                except Exception as error:
-                    errors.append(f"{stem}: existing theme JSON is invalid: {error}")
-                    continue
-
-                skipped.append(f"{slug}: already installed")
-                continue
-
-            if theme_file.exists() and not folder.is_dir():
-                errors.append(f"{stem}: theme JSON exists but wallpaper folder is missing")
-                continue
-
-            if folder.is_dir() and wallpaper is None:
-                errors.append(f"{stem}: wallpaper folder exists but contains no image")
-                continue
-
-            if wallpaper is None:
-                skipped.append(f"{slug}: matching wallpaper not found")
-                continue
-
-            # create_folder is false when completing a folder that already
-            # contains its wallpaper; existing files are never overwritten.
-            jobs.append((theme, wallpaper, not folder.exists()))
-
+            jobs.append((convert(data, stem), wallpaper))
         except Exception as error:
             errors.append(f"{stem}: {error}")
 
@@ -280,26 +196,27 @@ def main():
         print("\n".join(errors))
         sys.exit(1)
 
-    print(f"New themes ready: {len(jobs)}")
-    print(f"Skipped: {len(skipped)}")
-    for item in skipped:
-        print(f"  SKIP  {item}")
-
     if not jobs:
-        print("\nNothing new to install. Existing files were left untouched.")
-        return
+        sys.exit("No palettes found.")
 
-    slugs = [theme["slug"] for theme, _, _ in jobs]
+    slugs = [theme["slug"] for theme, _ in jobs]
     if len(slugs) != len(set(slugs)):
         sys.exit("Duplicate generated slugs. Nothing installed.")
 
-    print("\nThemes ready:")
-    for theme, wallpaper, create_folder in jobs:
-        action = "create wallpaper folder" if create_folder else "reuse existing wallpaper folder"
-        print(
-            f'{theme["name"]:<25} {theme["slug"]:<60} '
-            f'{theme["colors"]["primary"]}  [{action}]'
-        )
+    collisions = []
+    for theme, _ in jobs:
+        slug = theme["slug"]
+        if (THEMES / f"{slug}.json").exists():
+            collisions.append(f"{slug}.json")
+        if (WALLPAPERS / slug).exists():
+            collisions.append(f"wallpaper folder {slug}")
+
+    if collisions:
+        sys.exit("Existing paths would be overwritten:\n" + "\n".join(collisions))
+
+    print(f"Found {len(jobs)} matching palettes and wallpapers.\n")
+    for theme, _ in jobs:
+        print(f'{theme["name"]:<25} {theme["slug"]:<60} {theme["colors"]["primary"]}')
 
     if not install:
         print("\nDRY RUN ONLY — no files changed.")
@@ -308,26 +225,20 @@ def main():
 
     created = []
     try:
-        for theme, wallpaper, create_folder in jobs:
+        for theme, wallpaper in jobs:
             slug = theme["slug"]
             folder = WALLPAPERS / slug
             theme_file = THEMES / f"{slug}.json"
-            folder_was_created = False
 
-            if create_folder:
-                folder.mkdir()
-                folder_was_created = True
-
-            created.append((theme_file, folder, folder_was_created))
+            folder.mkdir(parents=True)
+            created.append((theme_file, folder))
             temp_file = theme_file.with_suffix(".json.tmp")
 
             try:
-                if create_folder:
-                    destination = folder / wallpaper.name
-                    try:
-                        os.link(wallpaper, destination)
-                    except OSError:
-                        shutil.copy2(wallpaper, destination)
+                try:
+                    os.link(wallpaper, folder / wallpaper.name)
+                except OSError:
+                    shutil.copy2(wallpaper, folder / wallpaper.name)
 
                 temp_file.write_text(json.dumps(theme, indent=2) + "\n")
                 temp_file.replace(theme_file)
@@ -336,14 +247,12 @@ def main():
 
     except Exception as error:
         print(f"Installation failed: {error}")
-        for theme_file, folder, folder_was_created in reversed(created):
+        for theme_file, folder in reversed(created):
             theme_file.unlink(missing_ok=True)
-            if folder_was_created:
-                shutil.rmtree(folder, ignore_errors=True)
+            shutil.rmtree(folder, ignore_errors=True)
         sys.exit(1)
 
-    print(f"\nSuccessfully installed {len(created)} new Iris themes.")
-    print("Existing themes and wallpaper folders were left untouched.")
+    print(f"\nSuccessfully installed {len(created)} Iris themes.")
     print("Your current theme and theme state were not changed.")
 
 

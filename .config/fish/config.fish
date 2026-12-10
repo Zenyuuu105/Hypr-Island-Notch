@@ -10,3 +10,6 @@ fish_add_path $HOME/.local/bin
 
 # Initialize Starship prompt
 starship init fish | source
+
+function fish_greeting
+end

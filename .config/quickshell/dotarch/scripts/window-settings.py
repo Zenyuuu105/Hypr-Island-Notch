@@ -176,7 +176,7 @@ def main():
                 "rounding_power": (1, 10), "active_opacity": (10, 100),
                 "inactive_opacity": (10, 100), "blur_size": (0, 20),
                 "blur_passes": (0, 10), "blur_noise": (0, 30),
-                "blur_contrast": (50, 250), "shadow_range": (0, 50),
+                "blur_contrast": (50, 200), "shadow_range": (0, 50),
                 "shadow_render_power": (1, 5),
             }
             if key not in limits:

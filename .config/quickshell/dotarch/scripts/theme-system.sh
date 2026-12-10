@@ -366,8 +366,8 @@ display_wallpaper() {
     [[ -z $outputs ]] || arguments+=(--outputs "$outputs")
   fi
   awww img "$1" "${arguments[@]}" \
-    --transition-type center \
-    --transition-duration 0.45 \
+    --transition-type fade \
+    --transition-duration 0.8 \
     --transition-fps 60
 }
 

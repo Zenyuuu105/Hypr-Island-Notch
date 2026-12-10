@@ -1,0 +1,3 @@
+#!/bin/sh
+date +%T >> /tmp/superbind.log
+qs --path $HOME/.config/quickshell/dotarch ipc call notch toggle launcher >> /tmp/superbind.log 2>&1

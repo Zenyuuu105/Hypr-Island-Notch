@@ -11,6 +11,8 @@ FocusScope {
     property bool recordingMode: false
     readonly property var source: Pipewire.defaultAudioSource
     readonly property color accent: recordingMode ? Theme.red : Theme.primary
+    function tint(a) { return Theme.isLight ? (a < 0.07 ? Theme.bg1 : a < 0.12 ? Theme.bg2 : a < 0.15 ? Theme.bg3 : Theme.bg4) : Qt.rgba(Theme.shellForeground.r, Theme.shellForeground.g, Theme.shellForeground.b, a) }
+    readonly property color screenColor: Theme.isLight ? Theme.bg0 : Qt.rgba(0, 0, 0, 0.35)
 
     readonly property var currentMode: {
         const modes = {
@@ -143,7 +145,7 @@ FocusScope {
                 width: 130
                 height: 34
                 radius: 12
-                color: Theme.bg0
+                color: root.tint(0.06)
                 border.width: 1
                 border.color: Theme.cardBorder
 
@@ -163,8 +165,8 @@ FocusScope {
                             required property var modelData
                             readonly property bool selected: root.recordingMode === modelData.recording
 
-                            width: (captureKind.width - 12) / 2
-                            height: captureKind.height - 8
+                            width: (captureKind.width - 9) / 2
+                            height: captureKind.height - 6
                             activeFocusOnTab: true
 
                             function activate() {
@@ -183,8 +185,8 @@ FocusScope {
                                 color: kindButton.selected
                                     ? (kindButton.modelData.recording
                                         ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.14)
-                                        : Theme.bg2)
-                                    : (kindPointer.containsMouse ? Theme.bg1 : "transparent")
+                                        : root.tint(0.14))
+                                    : (kindPointer.containsMouse ? root.tint(0.09) : "transparent")
                                 border.width: kindButton.activeFocus ? 1 : 0
                                 border.color: root.accent
 
@@ -236,7 +238,7 @@ FocusScope {
             width: parent.width
             height: 174
             radius: 20
-            color: Theme.cardColor
+            color: root.tint(0.06)
             border.width: 1
             border.color: Theme.cardBorder
             clip: true
@@ -323,9 +325,9 @@ FocusScope {
                 width: parent.width - 36
                 height: 91
                 radius: 9
-                color: Theme.bg0
+                color: root.screenColor
                 border.width: 1
-                border.color: Theme.bg3
+                border.color: root.tint(0.16)
                 clip: true
 
                 // Window title bar.
@@ -361,7 +363,7 @@ FocusScope {
                     anchors.top: parent.top
                     anchors.topMargin: 20
                     height: 1
-                    color: Theme.bg2
+                    color: root.tint(0.14)
                 }
 
                 // Selection frame changes shape smoothly with the selected mode.
@@ -511,7 +513,7 @@ FocusScope {
                             radius: 14
                             color: targetButton.selected
                                 ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.105)
-                                : (targetPointer.containsMouse ? Theme.bg1 : Theme.bg0)
+                                : (targetPointer.containsMouse ? root.tint(0.09) : root.tint(0.06))
                             border.width: targetButton.selected || targetButton.activeFocus ? 1 : 0
                             border.color: targetButton.activeFocus ? root.accent
                                 : Qt.rgba(root.accent.r, root.accent.g, root.accent.b, 0.48)
@@ -576,7 +578,7 @@ FocusScope {
             width: parent.width
             height: 65
             radius: 15
-            color: Theme.bg0
+            color: root.tint(0.06)
             border.width: 1
             border.color: Theme.cardBorder
             visible: root.recordingMode
@@ -594,7 +596,7 @@ FocusScope {
                     radius: 12
                     color: root.source && root.source.audio && !root.source.audio.muted
                         ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.12)
-                        : Theme.bg1
+                        : root.tint(0.09)
 
                     ShellText {
                         anchors.centerIn: parent
@@ -631,7 +633,7 @@ FocusScope {
                     width: 60
                     height: 29
                     radius: 10
-                    color: micPointer.containsMouse ? Theme.bg2 : Theme.bg1
+                    color: micPointer.containsMouse ? root.tint(0.14) : root.tint(0.09)
                     border.width: 1
                     border.color: Theme.cardBorder
 

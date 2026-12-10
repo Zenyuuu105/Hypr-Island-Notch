@@ -1,29 +1,40 @@
 #!/usr/bin/env bash
-# mic-fix: recover the Bluetooth headset mic in one go
+# mic-fix: toggle the Bluetooth headset between mic mode and audio mode
 MAC="${MIC_MAC:-41:42:A0:5A:57:D3}"
 CARD="bluez_card.${MAC//:/_}"
 SRC="bluez_input.${MAC}"
-note() { command -v notify-send >/dev/null && notify-send -a "Mic fix" "$1"; echo "$1"; }
+note() { command -v notify-send >/dev/null && notify-send -a "Mic" "$1"; echo "$1"; }
 
-bluetoothctl disconnect "$MAC" >/dev/null 2>&1
-systemctl --user restart wireplumber
-sleep 2
-bluetoothctl connect "$MAC" >/dev/null 2>&1
+if ! pactl list short cards | grep -q "$CARD"; then
+  note "Headset not connected"
+  exit 1
+fi
 
-for _ in $(seq 1 12); do
-  pactl list short cards | grep -q "$CARD" && break
-  sleep 1
-done
+profile=$(pactl list cards | grep -A80 "Name: $CARD" | grep -m1 "Active Profile:" | sed "s/.*Active Profile: //")
 
+# In mic mode: go back to audio mode
+case "$profile" in
+  headset-head-unit*)
+    for p in a2dp-sink a2dp-sink-aac a2dp-sink-sbc_xq a2dp-sink-sbc; do
+      if pactl set-card-profile "$CARD" "$p" 2>/dev/null; then
+        note "Audio mode"
+        exit 0
+      fi
+    done
+    note "Could not switch to audio mode"
+    exit 1
+    ;;
+esac
+
+# Otherwise: go to mic mode
 pactl set-card-profile "$CARD" headset-head-unit
 sleep 2
-
 if pactl list short sources | grep -q "$SRC"; then
   pactl set-default-source "$SRC"
   pactl set-source-mute "$SRC" 0
   pactl set-source-volume "$SRC" 100%
-  note "Headset mic ready"
+  note "Mic mode"
 else
-  note "Mic fix failed: headset not connected"
+  note "Mic mode failed"
   exit 1
 fi

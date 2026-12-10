@@ -703,6 +703,20 @@ PanelWindow {
             readonly property bool bridgeContext: ctx && (!ShellState.hovered || NotchSettings.cfg.showHoverClock)
             visible: NotchSettings.cfg.showClock && bridgeContext
 
+            onBridgeContextChanged: {
+                if (bridgeContext) {
+                    const p = restClock.mapToItem(clockBridge, 0, 0)
+                    console.log("[CLOCK HANDOFF]",
+                        "restClock.x:", restClock.x,
+                        "restClockX:", window.restClockX,
+                        "mappedX:", p.x,
+                        "bridgeX:", bridgeClock.x,
+                        "progress:", window.hoverProg,
+                        "spring:", wSpring.value,
+                        "restWidth:", window.restVisualW)
+                }
+            }
+
             function mix(a, b, t) {
                 return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1)
             }
@@ -717,6 +731,18 @@ PanelWindow {
                 id: bridgeClock
                 transformOrigin: Item.TopLeft
                 opacity: 1 - clockBridge.mixOut
+
+                onXChanged: {
+                    const a = restClock.mapToItem(clockBridge, 0, 0)
+                    const b = hoverLayout.clockItem.mapToItem(clockBridge, 0, 0)
+                    console.log("[CLOCK X UPDATE]",
+                        "x:", x,
+                        "c:", clockBridge.c,
+                        "restX:", a.x,
+                        "hoverX:", b.x,
+                        "progress:", clockBridge.prog,
+                        "bridgeContext:", clockBridge.bridgeContext)
+                }
 
                 timeText: Qt.formatDateTime(clock.date, window.clockFormat)
                 clockFont: restClock.clockFont
@@ -1357,7 +1383,7 @@ PanelWindow {
             id: wSpring
             target: window.targetVisualWidth
             animated: NotchSettings.cfg.animationsEnabled
-            omegaUp: window.springOmegaUp; zetaUp: window.springZetaUp; omegaDown: window.springOmegaDown; zetaDown: window.springZetaDown
+            omegaUp: window.springOmegaUp; zetaUp: 1.0; omegaDown: window.springOmegaDown; zetaDown: window.springZetaDown
             Component.onCompleted: {
                 snapToTarget();
                 window.hoverProgressReady = true;
@@ -1483,7 +1509,7 @@ PanelWindow {
 
     Process {
         id: cavaProcess
-        command: ["cava", "-p", Quickshell.env("HOME") + "/.config/cava/notch"]
+        command: ["cava", "-p", "/home/entity303069/.config/cava/notch"]
         running: statusHeader.visible && statusHeader.playing
 
         stdout: SplitParser {

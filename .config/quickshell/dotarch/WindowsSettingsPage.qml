@@ -394,7 +394,7 @@ Flickable {
                         Slid {
                             anchors.fill: parent
                             from: 50
-                            to: 250
+                            to: 200
                             value: root.setting("blur_contrast", 150)
                             onModified: v => root.queue("blur_contrast", v)
                         }

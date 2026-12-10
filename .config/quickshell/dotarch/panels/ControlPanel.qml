@@ -368,8 +368,8 @@ FocusScope {
 
     implicitWidth: 440
     // Strictly bind to layout height to force the Wayland surface to shrink properly
-    implicitHeight: content.height
-
+    implicitHeight: content.height 
+    
     onWifiDeviceChanged: {
         if (root.wifiDevice && root.expandedSection === "wifi")
             root.startWifiScanner();
@@ -1517,6 +1517,67 @@ FocusScope {
                 }
             }
 
+            footer: Item {
+                id: micFixFooter
+
+                property bool fixing: false
+                property bool micMode: false
+
+                width: inputAudioList.width
+                height: micFixRow.height + 6
+
+                Process {
+                    id: profProc
+
+                    command: ["bash", "-c", "pactl list cards | grep -A80 Name:.bluez_card | grep -m1 Active.Profile:"]
+                    stdout: StdioCollector {
+                        onStreamFinished: micFixFooter.micMode = text.indexOf("headset-head-unit") >= 0
+                    }
+                }
+
+                Timer {
+                    interval: 2000
+                    repeat: true
+                    running: inputAudioList.visible
+                    triggeredOnStart: true
+                    onTriggered: {
+                        if (!profProc.running)
+                            profProc.running = true;
+                    }
+                }
+
+                Timer {
+                    id: micFixTimer
+
+                    interval: 4000
+                    onTriggered: {
+                        micFixFooter.fixing = false;
+                        if (!profProc.running)
+                            profProc.running = true;
+                    }
+                }
+
+                NetRow {
+                    id: micFixRow
+
+                    y: 6
+                    width: parent.width
+                    icon: "\uDB81\uDC50"
+                    title: "Headset mic mode"
+                    subtitle: micFixFooter.fixing ? "Switching…" : (micFixFooter.micMode ? "On: mic works, call-quality audio" : "Off: high-quality audio")
+                    active: micFixFooter.micMode
+                    actionText: micFixFooter.fixing ? "Working" : (micFixFooter.micMode ? "Turn off" : "Turn on")
+                    onClicked: {
+                        if (micFixFooter.fixing)
+                            return;
+
+                        micFixFooter.fixing = true;
+                        micFixTimer.restart();
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/mic-fix"]);
+                    }
+                }
+            }
+
             delegate: NetRow {
                 required property var modelData
                 readonly property bool isDefault: root.source && modelData.id === root.source.id
@@ -1558,9 +1619,51 @@ FocusScope {
                 id: inputFooter
 
                 readonly property bool micMuted: root.paMuted
+                property bool fixing: false
+                property bool micMode: false
+
+                Process {
+                    id: profProc2
+
+                    command: ["bash", "-c", "pactl list cards | grep -A80 Name:.bluez_card | grep -m1 Active.Profile:"]
+                    stdout: StdioCollector {
+                        onStreamFinished: inputFooter.micMode = text.indexOf("headset-head-unit") >= 0
+                    }
+                }
+
+                Timer {
+                    interval: 2000
+                    repeat: true
+                    running: outputAudioList.visible
+                    triggeredOnStart: true
+                    onTriggered: {
+                        if (!profProc2.running)
+                            profProc2.running = true;
+                    }
+                }
+
+                Timer {
+                    id: micFixTimer2
+
+                    interval: 4000
+                    onTriggered: {
+                        inputFooter.fixing = false;
+                        if (!profProc2.running)
+                            profProc2.running = true;
+                    }
+                }
+
+
                 width: outputAudioList.width
                 topPadding: 16
                 spacing: 12
+
+                Timer {
+                    id: inputFixTimer
+
+                    interval: 15000
+                    onTriggered: inputFooter.fixing = false
+                }
 
                 SectionLabel {
                     width: outputAudioList.width
@@ -1605,7 +1708,22 @@ FocusScope {
                     }
                 }
 
+                NetRow {
+                    width: outputAudioList.width
+                    icon: "\uDB81\uDC50"
+                    title: "Headset mic mode"
+                    subtitle: inputFooter.fixing ? "Switching…" : (inputFooter.micMode ? "On: mic works, call-quality audio" : "Off: high-quality audio")
+                    active: inputFooter.micMode
+                    actionText: inputFooter.fixing ? "Working" : (inputFooter.micMode ? "Turn off" : "Turn on")
+                    onClicked: {
+                        if (inputFooter.fixing)
+                            return;
 
+                        inputFooter.fixing = true;
+                        micFixTimer2.restart();
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/mic-fix"]);
+                    }
+                }
             }
 
             delegate: NetRow {
